@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlashLVSM</title>
+<!-- TODO at release: set the arXiv id in the buttons and BibTeX -->
+<meta name="description" content="FlashLVSM: a constant-time view-synthesis transformer. Target-aware view selection, token pruning and FP8 rendering keep the renderer at a fixed cost as the number of input views grows.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://younggeun-l.github.io/flashlvsm/">
+<meta property="og:title" content="FlashLVSM: A Constant-Time View-Synthesis Transformer">
+<meta property="og:description" content="61 FPS at 512x512 with 128 input views on one RTX 5090, 33.5x faster than LagerNVS, and higher quality after test-time optimization.">
+<meta property="og:image" content="https://younggeun-l.github.io/flashlvsm/static/videos/tto512_scene055.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<script>  // theme before first paint: the viewer's last pick, else the system setting
+  try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #ffffff; --fg: #1d2030; --muted: #5f6476; --line: #e4e6ee; --panel: #f5f6fa;
+    --accent: #4338ca; --accent-soft: #eceefd; --tldr: #e3e6f6; --flash: #0d9488;
+    --slow: #5f6476; --slow-soft: #eef0f4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0c0e15; --fg: #e6e8f1; --muted: #9a9fb3; --line: #262a39; --panel: #141724;
+      --accent: #9a9cff; --accent-soft: #1d2040; --tldr: #1b1f36; --flash: #2dd4bf;
+      --slow: #9a9fb3; --slow-soft: #1c2030;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0c0e15; --fg: #e6e8f1; --muted: #9a9fb3; --line: #262a39; --panel: #141724;
+    --accent: #9a9cff; --accent-soft: #1d2040; --tldr: #1b1f36; --flash: #2dd4bf;
+    --slow: #9a9fb3; --slow-soft: #1c2030;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.7 Lato, Verdana, Helvetica, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  video { display: block; width: 100%; }
+  .wide { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+  .col { max-width: 900px; margin: 0 auto; padding: 0 16px; }
+
+  .theme-btn { position: absolute; top: 14px; right: 16px; width: 34px; height: 34px; border-radius: 50%;
+               border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; font-size: 16px; }
+
+  /* header */
+  header.wide { text-align: center; padding: 48px 16px 6px; }
+  .affil span { white-space: nowrap; }
+  h1 { font-weight: 400; font-size: 36px; line-height: 1.25; margin: 0; }
+  h1 b { font-weight: 900; }
+  h1 .flash { color: var(--flash); }
+  .authors { font-size: 18px; margin: 16px 0 2px; }
+  .authors a, .authors span { white-space: nowrap; }
+  .authors sup, .affil sup { color: var(--muted); }
+  .affil { font-size: 16px; color: var(--muted); margin: 0; }
+  .note { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+  .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 16px 0 0; }
+  .btn { display: inline-flex; align-items: center; gap: 7px; padding: 6px 16px; border-radius: 999px;
+         background: #23252f; color: #fff; font-size: 15px; }
+  .btn:hover { background: var(--accent); text-decoration: none; }
+  .btn svg { width: 1em; height: 1em; }
+  .btn[aria-disabled="true"] { opacity: .4; pointer-events: none; }
+  :root[data-theme="dark"] .btn { background: #2a2e40; }
+
+  /* main video, right under the header */
+  .demo-video { max-width: 1100px; margin: 26px auto 0; padding: 0 16px; }
+  .demo-video video { border-radius: 10px; border: 1px solid var(--line); background: #fff; aspect-ratio: 16 / 9;
+                      box-shadow: 0 10px 30px rgba(20, 24, 50, .12); }
+  .main-video { margin-top: 44px; }
+  .panel-labels { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 6px; margin-bottom: 6px;
+                  font-weight: 700; font-size: 15px; line-height: 1.35; }
+  .panel-labels small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+  .panel-labels .ours { color: var(--accent); }
+  .fps { display: inline-block; margin-top: 3px; padding: 0 8px; border-radius: 6px; font-size: 12.5px;
+         background: var(--accent-soft); color: var(--accent); }
+  .fps.slow { background: var(--slow-soft); color: var(--slow); }
+  .main-video video { border-radius: 8px; background: #000; aspect-ratio: 3 / 1; }
+  .cap { font-size: 13.5px; color: var(--muted); margin: 8px 0 0; }
+
+  .tldr { background: var(--tldr); border-radius: 8px; padding: 10px 18px; text-align: center; margin: 22px auto 0; font-size: 17px; }
+
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+  .seg button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; padding: 2px 13px;
+                border-radius: 7px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+
+  /* sections: left-aligned headings in a narrow column */
+  section { margin-top: 64px; }
+  h2 { font-size: 27px; font-weight: 900; margin: 0 0 10px; padding-left: 12px; border-left: 4px solid var(--flash); line-height: 1.25; }
+  h3 { font-size: 19px; font-weight: 700; margin: 30px 0 6px; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  figure { margin: 14px 0 0; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 6px; background: #fff; }
+  :root[data-theme="dark"] figure img { padding: 10px; }
+  figcaption { font-size: 13.5px; color: var(--muted); margin-top: 8px; }
+
+  /* tables */
+  .table-wrap { overflow-x: auto; margin-top: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--line); }
+  thead th { border-bottom: 2px solid var(--fg); font-weight: 700; }
+  thead tr + tr th { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  td:first-child, th:first-child { text-align: left; }
+  .grp { border-left: 1px solid var(--line); }
+  tr.ours td { background: var(--accent-soft); }
+  tr.ours td:first-child { font-weight: 700; color: var(--accent); }
+  td.na { color: var(--muted); font-style: italic; }
+  table.dense { font-size: 12.5px; }
+  table.dense th, table.dense td { padding: 5px 4px; }
+
+  /* drag-to-compare */
+  .cmp { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 18px; align-items: start; margin-top: 12px; }
+  @media (max-width: 700px) { .cmp { grid-template-columns: 1fr; } }
+  .cmp-side label { display: block; font-size: 13px; font-weight: 700; color: var(--muted); margin: 0 0 3px; }
+  .cmp-side select { width: 100%; font: inherit; font-size: 14px; padding: 5px 8px; border-radius: 8px; margin-bottom: 12px;
+                     border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+  .stage { position: relative; width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; cursor: ew-resize;
+           touch-action: none; user-select: none; }
+  .stage img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .stage .divider { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 8px #0009; }
+  .stage .divider::after { content: "\2194"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+                           width: 32px; height: 32px; border-radius: 50%; background: #fff; color: #111;
+                           display: grid; place-items: center; font-size: 16px; }
+  .stage .tag { position: absolute; bottom: 10px; padding: 1px 9px; border-radius: 6px; background: #000b; color: #fff; font-size: 13px; }
+  .stage .tag.l { left: 10px; } .stage .tag.r { right: 10px; }
+  .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+  .thumbs button { padding: 0; border: 2px solid transparent; border-radius: 6px; overflow: hidden; cursor: pointer; background: none; }
+  .thumbs button[aria-pressed="true"] { border-color: var(--flash); }
+  .thumbs img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+
+  .bib-wrap { position: relative; }
+  .bib-wrap .copy { position: absolute; top: 10px; right: 10px; padding: 2px 12px; font: inherit; font-size: 13px; border-radius: 999px;
+                    border: 0; background: #23252f; color: #fff; cursor: pointer; }
+  .bib { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto;
+         font: 13px/1.6 "JetBrains Mono", Menlo, Consolas, monospace; margin: 0; }
+  footer { text-align: center; font-size: 13px; color: var(--muted); padding: 32px 16px 40px; margin-top: 64px; border-top: 1px solid var(--line); }
+  footer a { color: inherit; text-decoration: underline; }
+  @media (max-width: 600px) {
+    h1 { font-size: 27px; } .authors { font-size: 16px; } .affil { font-size: 14px; } h2 { font-size: 23px; }
+    .panel-labels { font-size: 12.5px; } .panel-labels small { display: none; } .tldr { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+<button class="theme-btn" id="themeBtn" type="button" aria-label="Switch light / dark theme">&#9681;</button>
+<header class="wide">
+  <h1><b><span class="flash">Flash</span>LVSM:</b> A Constant-Time<br>View-Synthesis Transformer</h1>
+  <!-- TODO: add personal page links (only those known from the FineSplat page are filled in) -->
+  <p class="authors">
+    <a href="https://github.com/Younggeun-L" target="_blank" rel="noopener">Younggeun Lee<sup>1,*</sup></a> &nbsp; <span>Byeonghyeon Lee<sup>2,*</sup></span> &nbsp; <span>Seungtae Nam<sup>2</sup></span> &nbsp;
+    <span>Seungryong Lee<sup>1</sup></span> &nbsp; <a href="https://github.com/jungcow" target="_blank" rel="noopener">Jungwoo Kim<sup>2</sup></a><br>
+    <span>Woonho Ko<sup>2</sup></span> &nbsp; <span>Solgil Oh<sup>3</sup></span> &nbsp; <span>Jiaolong Yang<sup>4</sup></span> &nbsp;
+    <a href="https://silverbottlep.github.io/" target="_blank" rel="noopener">Eunbyung Park<sup>2,&dagger;</sup></a>
+  </p>
+  <p class="affil"><span><sup>1</sup>Sungkyunkwan University</span> &nbsp;&nbsp; <span><sup>2</sup>Yonsei University</span> &nbsp;&nbsp; <span><sup>3</sup>CJ 4DPLEX</span> &nbsp;&nbsp; <span><sup>4</sup>Microsoft</span></p>
+  <p class="note"><sup>*</sup>Equal contribution &nbsp; <sup>&dagger;</sup>Corresponding author</p>
+  <!-- TODO at release: set href and remove aria-disabled -->
+  <div class="links">
+    <a class="btn" href="#" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 3.5V8h4.5"/></svg>Paper</a>
+    <a class="btn" href="#" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h18v2H3zm0 5h18v2H3zm0 5h12v2H3zm0 5h12v2H3z"/></svg>arXiv</a>
+    <a class="btn" href="#" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.4-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.7 1.6.3 2.8.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>Code</a>
+    <a class="btn" href="#demo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Video</a>
+  </div>
+</header>
+
+<main>
+  <!-- Demo video first. Its speed numbers (S6, S7) are the 512x512 patch-8 RTX 5090 measurements -->
+  <div class="demo-video" id="demo">
+    <video src="static/videos/pipeline.mp4" poster="static/videos/pipeline_poster.jpg" autoplay muted controls playsinline
+      preload="auto" aria-label="FlashLVSM demo video"></video>
+  </div>
+
+  <!-- Main result: 512x512, patch 8, 128 input views, after per-scene TTO (paper App. B.8); the two scenes play in turn -->
+  <div class="wide main-video">
+    <div class="panel-labels">
+      <div>LagerNVS + TTO<small>all 128 views, BF16</small><span class="fps slow">1.8 FPS</span></div>
+      <div class="ours">FlashLVSM + TTO (ours)<small>8 selected views, pruning, FP8</small><span class="fps">61 FPS</span></div>
+      <div>Ground truth<small>held-out frames</small><span class="fps" style="visibility:hidden">&nbsp;</span></div>
+    </div>
+    <video id="teaser" src="static/videos/tto512_scene055.mp4" poster="static/videos/tto512_scene055.jpg"
+      autoplay muted playsinline aria-label="LagerNVS + TTO, FlashLVSM + TTO and ground truth at 512x512 with 128 input views"></video>
+  </div>
+
+  <div class="col">
+    <p class="tldr"><b>TL;DR</b>: Each novel view reads only a fixed budget of target-relevant source tokens, so a view-synthesis
+      transformer renders at constant speed however many input views there are.</p>
+
+    <section>
+      <h2>Abstract</h2>
+      <p>Latent scene representations have emerged as a promising alternative for novel view synthesis, encoding
+      multi-view observations into learned features without relying on predefined geometric primitives or rendering
+      operations. Despite their promise, realizing them with modern neural architectures, such as transformers, often incurs
+      substantial rendering cost. As the number and resolution of source views increase, every target token repeatedly
+      attends to a growing set of source tokens through a deep neural renderer, causing the rendering cost to grow rapidly.
+      We present FlashLVSM, a constant-time view-synthesis model designed for scalable, highly efficient rendering
+      from latent scene representations, which is carefully co-designed around four complementary principles, each
+      addressing a distinct source of rendering cost. A richer, more 3D-expressive latent representation enables us to use
+      a lightweight decoder without sacrificing rendering quality. Target-aware view selection restricts computation to
+      source views geometrically relevant to the target, while target-aware token pruning further retrieves informative
+      tokens within them, keeping the renderer's token budget fixed as the number of input views increases. Our
+      constant-time characterization concerns repeated rendering after scene preparation; source encoding and storage
+      remain input-dependent. Finally, mixed-precision inference accelerates the remaining decoder computation. Together,
+      FlashLVSM renders at 142 FPS with 32 input views on a single consumer-grade GPU, and maintains roughly 140 FPS as the
+      number of views increases to 256 while preserving rendering quality. This corresponds to speedups of nearly 12&times;
+      and 95&times;, respectively, with 204&times; fewer FLOPs and 25&times; lower peak memory at 256 views. Despite this
+      reduction in computation, FlashLVSM remains competitive in rendering quality, matching or exceeding the baseline from
+      64 input views onward. These results establish efficient latent scene representations as a compelling alternative to
+      conventional explicit representations for efficient novel view synthesis.</p>
+    </section>
+
+    <section id="overview">
+      <h2>How it works</h2>
+      <figure><img src="static/images/overview.png" alt="Overview: DA3 encoder with a 6-block renderer, view selection, token pruning and FP8 quantization" loading="lazy">
+        <figcaption>A DA3 encoder with a 6-block renderer, geometry-guided selection of 8 source views, target-aware pruning of
+          half of their tokens, and FP8 rendering.</figcaption></figure>
+    </section>
+
+    <section>
+      <h2>Constant rendering cost</h2>
+      <p>With a fixed token budget, renderer speed, FLOPs and memory stay flat from 32 to 256 input views.</p>
+      <figure><img src="static/images/scaling.png" alt="Renderer FPS, GFLOPs and peak memory versus number of source views for FlashLVSM and LagerNVS" loading="lazy">
+        <figcaption>Renderer FPS, GFLOPs and peak memory vs. number of source views at 256&times;256 on one RTX 5090.</figcaption></figure>
+    </section>
+
+    <section>
+      <h2>Faster and better at 512&times;512</h2>
+      <p>After per-scene test-time optimization (TTO), FlashLVSM is more accurate than LagerNVS at every view count while
+        rendering 33&times; faster at 128 views. At 256 views LagerNVS runs out of memory.</p>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>PSNR&uarr;</th><th class="grp">32 views</th><th>64 views</th><th>128 views</th><th>256 views</th><th class="grp">FPS</th></tr></thead>
+        <tbody>
+          <tr><td>LagerNVS + TTO</td><td class="grp">24.97</td><td>26.24</td><td>27.26</td><td class="na">OOM</td><td class="grp">6.6 &rarr; 1.8</td></tr>
+          <tr class="ours"><td>FlashLVSM + TTO</td><td class="grp"><b>26.10</b></td><td><b>27.44</b></td><td><b>28.34</b></td><td><b>28.89</b></td><td class="grp"><b>61</b></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="cap">DL3DV, 512&times;512. FPS: renderer throughput on one RTX 5090 from 32 to 128 views.</p>
+    </section>
+
+    <section>
+      <h2>Many input views</h2>
+      <p>Splitting the input into local groups of six views, the largest context seen in training, lets quality keep
+        improving with more views, without retraining.</p>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>PSNR&uarr;</th><th class="grp">32 views</th><th>64 views</th><th>128 views</th><th>256 views</th></tr></thead>
+        <tbody>
+          <tr><td>LaCT</td><td class="grp"><b>27.74</b></td><td><b>28.91</b></td><td>29.08</td><td>29.21</td></tr>
+          <tr class="ours"><td>FlashLVSM, grouped</td><td class="grp">27.21</td><td>28.59</td><td><b>29.78</b></td><td><b>30.42</b></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="cap">DL3DV, 256&times;256. LaCT uses its released 32-view checkpoint.</p>
+    </section>
+
+    <section>
+      <h2>Visual comparison</h2>
+      <div class="cmp">
+        <div class="stage" id="stage">
+          <img class="left" alt=""><img class="right" alt="">
+          <div class="divider"></div><div class="tag l"></div><div class="tag r"></div>
+        </div>
+        <div class="cmp-side">
+          <label for="cmpL">Left</label><select id="cmpL"></select>
+          <label for="cmpR">Right</label><select id="cmpR"></select>
+          <label>Scene</label><div class="thumbs" id="thumbs"></div>
+          <label>Frame</label><div class="seg" id="cmpT" role="group" aria-label="Frame"></div>
+          <p class="cap" id="cmpInfo"></p>
+        </div>
+      </div>
+      <p class="cap">Drag the divider. DL3DV test scenes at 512&times;512.</p>
+    </section>
+
+    <section>
+      <h2>Citation</h2>
+      <!-- TODO at release: replace the arXiv id -->
+      <div class="bib-wrap">
+      <button class="copy" id="copyBib" type="button">Copy</button>
+      <pre class="bib"><code id="bibText">@article{lee2026flashlvsm,
+  title   = {FlashLVSM: A Constant-Time View-Synthesis Transformer},
+  author  = {Lee, Younggeun and Lee, Byeonghyeon and Nam, Seungtae and Lee, Seungryong and
+             Kim, Jungwoo and Ko, Woonho and Oh, Solgil and Yang, Jiaolong and Park, Eunbyung},
+  journal = {arXiv preprint arXiv:XXXX.XXXXX},
+  year    = {2026}
+}</code></pre>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>
+  Page structure adapted from the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank" rel="noopener">Academic Project Page Template</a>
+  (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>).
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+$("themeBtn").onclick = () => {
+  const cur = document.documentElement.dataset.theme
+    || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const t = cur === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("theme", t); } catch (e) {}
+};
+
+// segmented buttons: one pressed at a time
+function seg(box, items, onPick) {
+  items.forEach(([label, val], i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", i === 0);
+    b.onclick = () => { box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); onPick(val); };
+    box.appendChild(b);
+  });
+}
+
+// main video: the two 512 TTO scenes play one after the other
+const TEASER = ["scene055", "scene008"];
+let ti = 0;
+$("teaser").addEventListener("ended", e => {
+  const v = e.currentTarget; ti = (ti + 1) % TEASER.length;
+  v.poster = `static/videos/tto512_${TEASER[ti]}.jpg`; v.src = `static/videos/tto512_${TEASER[ti]}.mp4`; v.play();
+});
+
+// drag-to-compare at 512x512: the right image is clipped from the left edge
+const NAMES = { gt: "Ground truth", general: "LagerNVS", general_tto: "LagerNVS + TTO", ours: "Ours", ours_tto: "Ours + TTO" };
+const stage = $("stage"), [imL, imR] = stage.querySelectorAll("img"), div = stage.querySelector(".divider");
+let cur = { scene: null, t: null }, CM = null;
+const place = p => { imR.style.clipPath = `inset(0 0 0 ${p}%)`; div.style.left = p + "%"; };
+const split = x => { const b = stage.getBoundingClientRect(); place(100 * Math.min(1, Math.max(0, (x - b.left) / b.width))); };
+stage.addEventListener("pointerdown", e => { stage.setPointerCapture(e.pointerId); split(e.clientX); });
+stage.addEventListener("pointermove", e => { if (e.buttons) split(e.clientX); });
+place(50);
+function show() {
+  const f = v => `static/compare/${cur.scene}/${cur.t}_${v}.jpg`;
+  imL.src = f($("cmpL").value); imR.src = f($("cmpR").value);
+  stage.querySelector(".tag.l").textContent = NAMES[$("cmpL").value];
+  stage.querySelector(".tag.r").textContent = NAMES[$("cmpR").value];
+}
+function options(vs) {   // only the variants this scene has; keep the current pick when possible
+  for (const [sel, def] of [["cmpL", "general"], ["cmpR", "ours"]]) {
+    const keep = $(sel).value; $(sel).innerHTML = "";
+    for (const v of vs) $(sel).add(new Option(NAMES[v], v));
+    $(sel).value = vs.includes(keep) ? keep : def;
+  }
+}
+["cmpL", "cmpR"].forEach(id => { $(id).onchange = show; });
+fetch("static/compare/compare.json").then(r => r.json()).then(M => {
+  CM = M.scenes;
+  const pick = s => {
+    const m = CM[s];
+    cur = { scene: s, t: m.frames[0] }; options(m.variants);
+    $("cmpT").innerHTML = ""; seg($("cmpT"), m.frames.map((t, i) => [String(i + 1), t]), t => { cur.t = t; show(); });
+    $("cmpInfo").textContent = `${m.views} input views`;
+    show();
+  };
+  Object.keys(CM).forEach((s, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("aria-label", "Scene " + (i + 1)); b.setAttribute("aria-pressed", i === 0);
+    b.innerHTML = `<img src="static/compare/${s}/${CM[s].frames[0]}_gt.jpg" alt="">`;
+    b.onclick = () => { $("thumbs").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); pick(s); };
+    $("thumbs").appendChild(b);
+  });
+  pick(Object.keys(CM)[0]);
+});
+
+// BibTeX copy (clipboard API; falls back to selecting the text on plain http)
+$("copyBib").onclick = async e => {
+  const btn = e.currentTarget;
+  try { await navigator.clipboard.writeText($("bibText").textContent); }
+  catch {
+    const r = document.createRange(); r.selectNodeContents($("bibText"));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand("copy"); s.removeAllRanges();
+  }
+  btn.textContent = "Copied"; setTimeout(() => { btn.textContent = "Copy"; }, 1500);
+};
+</script>
+</body>
+</html>
