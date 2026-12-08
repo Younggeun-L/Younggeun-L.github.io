@@ -1,0 +1,167 @@
+{
+ "scenes": {
+  "55_128v": {
+   "views": 128,
+   "frames": [
+    "f0045",
+    "f0090",
+    "f0134"
+   ],
+   "variants": [
+    "gt",
+    "general",
+    "general_tto",
+    "ours",
+    "ours_tto"
+   ],
+   "metrics": {
+    "general": {
+     "psnr_mse": 21.9055,
+     "psnr": 21.9055,
+     "ssim": 0.7233,
+     "lpips": 0.1461
+    },
+    "general_tto": {
+     "psnr_mse": 30.9632,
+     "psnr": 30.9632,
+     "ssim": 0.9223,
+     "lpips": 0.0711
+    },
+    "ours": {
+     "psnr_mse": 29.9782,
+     "psnr": 29.9782,
+     "ssim": 0.9049,
+     "lpips": 0.0812
+    },
+    "ours_tto": {
+     "psnr_mse": 32.3098,
+     "psnr": 32.3098,
+     "ssim": 0.9417,
+     "lpips": 0.0606
+    }
+   }
+  },
+  "8_128v": {
+   "views": 128,
+   "frames": [
+    "f0051",
+    "f0102",
+    "f0154"
+   ],
+   "variants": [
+    "gt",
+    "general",
+    "general_tto",
+    "ours",
+    "ours_tto"
+   ],
+   "metrics": {
+    "general": {
+     "psnr_mse": 20.8975,
+     "psnr": 20.8975,
+     "ssim": 0.6381,
+     "lpips": 0.2468
+    },
+    "general_tto": {
+     "psnr_mse": 30.3637,
+     "psnr": 30.3637,
+     "ssim": 0.9048,
+     "lpips": 0.09
+    },
+    "ours": {
+     "psnr_mse": 29.1703,
+     "psnr": 29.1703,
+     "ssim": 0.8807,
+     "lpips": 0.1025
+    },
+    "ours_tto": {
+     "psnr_mse": 31.9829,
+     "psnr": 31.9829,
+     "ssim": 0.9302,
+     "lpips": 0.0757
+    }
+   }
+  },
+  "99_64v": {
+   "views": 64,
+   "frames": [
+    "f0066",
+    "f0131",
+    "f0196"
+   ],
+   "variants": [
+    "gt",
+    "general",
+    "ours"
+   ],
+   "metrics": {
+    "general": {
+     "psnr_mse": 26.9393,
+     "psnr": 26.9393,
+     "ssim": 0.8569,
+     "lpips": 0.1104
+    },
+    "ours": {
+     "psnr_mse": 32.9307,
+     "psnr": 32.9307,
+     "ssim": 0.9448,
+     "lpips": 0.0743
+    }
+   }
+  },
+  "123_64v": {
+   "views": 64,
+   "frames": [
+    "f0062",
+    "f0123",
+    "f0184"
+   ],
+   "variants": [
+    "gt",
+    "general",
+    "ours"
+   ],
+   "metrics": {
+    "general": {
+     "psnr_mse": 25.5477,
+     "psnr": 25.5477,
+     "ssim": 0.8472,
+     "lpips": 0.1546
+    },
+    "ours": {
+     "psnr_mse": 30.3788,
+     "psnr": 30.3788,
+     "ssim": 0.9272,
+     "lpips": 0.119
+    }
+   }
+  },
+  "55_64v": {
+   "views": 64,
+   "frames": [
+    "f0061",
+    "f0122",
+    "f0182"
+   ],
+   "variants": [
+    "gt",
+    "general",
+    "ours"
+   ],
+   "metrics": {
+    "general": {
+     "psnr_mse": 24.8066,
+     "psnr": 24.8066,
+     "ssim": 0.8142,
+     "lpips": 0.1111
+    },
+    "ours": {
+     "psnr_mse": 30.5237,
+     "psnr": 30.5237,
+     "ssim": 0.9202,
+     "lpips": 0.0732
+    }
+   }
+  }
+ }
+}

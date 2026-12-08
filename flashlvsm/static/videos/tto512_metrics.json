@@ -1,0 +1,54 @@
+{
+ "scene055": {
+  "general": {
+   "psnr_mse": 21.9055,
+   "psnr": 21.9055,
+   "ssim": 0.7233,
+   "lpips": 0.1461
+  },
+  "general_tto": {
+   "psnr_mse": 30.9632,
+   "psnr": 30.9632,
+   "ssim": 0.9223,
+   "lpips": 0.0711
+  },
+  "ours": {
+   "psnr_mse": 29.9782,
+   "psnr": 29.9782,
+   "ssim": 0.9049,
+   "lpips": 0.0812
+  },
+  "ours_tto": {
+   "psnr_mse": 32.3098,
+   "psnr": 32.3098,
+   "ssim": 0.9417,
+   "lpips": 0.0606
+  }
+ },
+ "scene008": {
+  "general": {
+   "psnr_mse": 20.8975,
+   "psnr": 20.8975,
+   "ssim": 0.6381,
+   "lpips": 0.2468
+  },
+  "general_tto": {
+   "psnr_mse": 30.3637,
+   "psnr": 30.3637,
+   "ssim": 0.9048,
+   "lpips": 0.09
+  },
+  "ours": {
+   "psnr_mse": 29.1703,
+   "psnr": 29.1703,
+   "ssim": 0.8807,
+   "lpips": 0.1025
+  },
+  "ours_tto": {
+   "psnr_mse": 31.9829,
+   "psnr": 31.9829,
+   "ssim": 0.9302,
+   "lpips": 0.0757
+  }
+ }
+}
