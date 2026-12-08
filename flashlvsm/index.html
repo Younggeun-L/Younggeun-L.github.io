@@ -8,7 +8,7 @@
 <meta name="description" content="FlashLVSM: a constant-time view-synthesis transformer. Target-aware view selection, token pruning and FP8 rendering keep the renderer at a fixed cost as the number of input views grows.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://younggeun-l.github.io/flashlvsm/">
-<meta property="og:title" content="FlashLVSM: A Constant-Time View-Synthesis Transformer">
+<meta property="og:title" content="FlashLVSM: Efficient Neural Rendering via Target-Aware Token Budgeting">
 <meta property="og:description" content="61 FPS at 512x512 with 128 input views on one RTX 5090, 33.5x faster than LagerNVS, and higher quality after test-time optimization.">
 <meta property="og:image" content="https://younggeun-l.github.io/flashlvsm/static/videos/tto512_scene055.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -153,7 +153,7 @@
 <body>
 <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch light / dark theme">&#9681;</button>
 <header class="wide">
-  <h1><b><span class="flash">Flash</span>LVSM:</b> A Constant-Time<br>View-Synthesis Transformer</h1>
+  <h1><b><span class="flash">Flash</span>LVSM:</b> Efficient Neural Rendering via<br>Target-Aware Token Budgeting</h1>
   <!-- TODO: add personal page links (only those known from the FineSplat page are filled in) -->
   <p class="authors">
     <a href="https://github.com/Younggeun-L" target="_blank" rel="noopener">Younggeun Lee<sup>1,*</sup></a> &nbsp; <span>Byeonghyeon Lee<sup>2,*</sup></span> &nbsp; <span>Seungtae Nam<sup>2</sup></span> &nbsp;
@@ -165,9 +165,8 @@
   <p class="note"><sup>*</sup>Equal contribution &nbsp; <sup>&dagger;</sup>Corresponding author</p>
   <!-- TODO at release: set href and remove aria-disabled -->
   <div class="links">
-    <a class="btn" href="#" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 3.5V8h4.5"/></svg>Paper</a>
-    <a class="btn" href="#" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h18v2H3zm0 5h18v2H3zm0 5h12v2H3zm0 5h12v2H3z"/></svg>arXiv</a>
-    <a class="btn" href="#" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.4-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.7 1.6.3 2.8.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>Code</a>
+    <a class="btn" href="#" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 3.5V8h4.5"/></svg>Paper (arXiv)</a>
+    <a class="btn" href="#" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.4-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.7 1.6.3 2.8.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>Code (coming soon)</a>
     <a class="btn" href="#demo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Video</a>
   </div>
 </header>
@@ -182,9 +181,9 @@
   <!-- Main result: 512x512, patch 8, 128 input views, after per-scene TTO (paper App. B.8); the two scenes play in turn -->
   <div class="wide main-video">
     <div class="panel-labels">
-      <div>LagerNVS + TTO<small>all 128 views, BF16</small><span class="fps slow">1.8 FPS</span></div>
-      <div class="ours">FlashLVSM + TTO (ours)<small>8 selected views, pruning, FP8</small><span class="fps">61 FPS</span></div>
-      <div>Ground truth<small>held-out frames</small><span class="fps" style="visibility:hidden">&nbsp;</span></div>
+      <div>LagerNVS + TTO<span class="fps slow">1.8 FPS</span></div>
+      <div class="ours">FlashLVSM + TTO (ours)<span class="fps">61 FPS</span></div>
+      <div>Ground truth<span class="fps" style="visibility:hidden">&nbsp;</span></div>
     </div>
     <video id="teaser" src="static/videos/tto512_scene055.mp4" poster="static/videos/tto512_scene055.jpg"
       autoplay muted playsinline aria-label="LagerNVS + TTO, FlashLVSM + TTO and ground truth at 512x512 with 128 input views"></video>
@@ -219,16 +218,13 @@
 
     <section id="overview">
       <h2>How it works</h2>
-      <figure><img src="static/images/overview.png" alt="Overview: DA3 encoder with a 6-block renderer, view selection, token pruning and FP8 quantization" loading="lazy">
-        <figcaption>A DA3 encoder with a 6-block renderer, geometry-guided selection of 8 source views, target-aware pruning of
-          half of their tokens, and FP8 rendering.</figcaption></figure>
+      <figure><img src="static/images/overview.png" alt="Overview: DA3 encoder with a 6-block renderer, view selection, token pruning and FP8 quantization" loading="lazy"></figure>
     </section>
 
     <section>
       <h2>Constant rendering cost</h2>
       <p>With a fixed token budget, renderer speed, FLOPs and memory stay flat from 32 to 256 input views.</p>
-      <figure><img src="static/images/scaling.png" alt="Renderer FPS, GFLOPs and peak memory versus number of source views for FlashLVSM and LagerNVS" loading="lazy">
-        <figcaption>Renderer FPS, GFLOPs and peak memory vs. number of source views at 256&times;256 on one RTX 5090.</figcaption></figure>
+      <figure><img src="static/images/scaling.png" alt="Renderer FPS, GFLOPs and peak memory versus number of source views for FlashLVSM and LagerNVS" loading="lazy"></figure>
     </section>
 
     <section>
@@ -244,7 +240,6 @@
         </tbody>
       </table>
       </div>
-      <p class="cap">DL3DV, 512&times;512. FPS: renderer throughput on one RTX 5090 from 32 to 128 views.</p>
     </section>
 
     <section>
@@ -260,7 +255,6 @@
         </tbody>
       </table>
       </div>
-      <p class="cap">DL3DV, 256&times;256. LaCT uses its released 32-view checkpoint.</p>
     </section>
 
     <section>
@@ -275,10 +269,8 @@
           <label for="cmpR">Right</label><select id="cmpR"></select>
           <label>Scene</label><div class="thumbs" id="thumbs"></div>
           <label>Frame</label><div class="seg" id="cmpT" role="group" aria-label="Frame"></div>
-          <p class="cap" id="cmpInfo"></p>
         </div>
       </div>
-      <p class="cap">Drag the divider. DL3DV test scenes at 512&times;512.</p>
     </section>
 
     <section>
@@ -287,7 +279,7 @@
       <div class="bib-wrap">
       <button class="copy" id="copyBib" type="button">Copy</button>
       <pre class="bib"><code id="bibText">@article{lee2026flashlvsm,
-  title   = {FlashLVSM: A Constant-Time View-Synthesis Transformer},
+  title   = {FlashLVSM: Efficient Neural Rendering via Target-Aware Token Budgeting},
   author  = {Lee, Younggeun and Lee, Byeonghyeon and Nam, Seungtae and Lee, Seungryong and
              Kim, Jungwoo and Ko, Woonho and Oh, Solgil and Yang, Jiaolong and Park, Eunbyung},
   journal = {arXiv preprint arXiv:XXXX.XXXXX},
@@ -360,7 +352,6 @@ fetch("static/compare/compare.json").then(r => r.json()).then(M => {
     const m = CM[s];
     cur = { scene: s, t: m.frames[0] }; options(m.variants);
     $("cmpT").innerHTML = ""; seg($("cmpT"), m.frames.map((t, i) => [String(i + 1), t]), t => { cur.t = t; show(); });
-    $("cmpInfo").textContent = `${m.views} input views`;
     show();
   };
   Object.keys(CM).forEach((s, i) => {
