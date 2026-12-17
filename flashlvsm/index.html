@@ -5,59 +5,67 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FlashLVSM</title>
 <!-- TODO at release: set the arXiv id in the buttons and BibTeX -->
-<meta name="description" content="FlashLVSM: a constant-time view-synthesis transformer. Target-aware view selection, token pruning and FP8 rendering keep the renderer at a fixed cost as the number of input views grows.">
+<meta name="description" content="FlashLVSM: each novel view reads only a fixed budget of target-relevant source views and tokens. A lighter decoder, view selection, token pruning and FP8 rendering keep the renderer fast as the number of input views grows.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://younggeun-l.github.io/flashlvsm/">
 <meta property="og:title" content="FlashLVSM: Efficient Neural Rendering via Target-Aware Token Budgeting">
-<meta property="og:description" content="61 FPS at 512x512 with 128 input views on one RTX 5090, 33.5x faster than LagerNVS, and higher quality after test-time optimization.">
+<meta property="og:description" content="61 FPS at 512x512 with 128 input views on one RTX 5090, 34x faster than LagerNVS, and higher quality after test-time optimization.">
 <meta property="og:image" content="https://younggeun-l.github.io/flashlvsm/static/videos/tto512_scene055.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono&display=swap" rel="stylesheet">
-<script>  // theme before first paint: the viewer's last pick, else the system setting
-  try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
-</script>
 <style>
   :root {
     color-scheme: light;
     --bg: #ffffff; --fg: #1d2030; --muted: #5f6476; --line: #e4e6ee; --panel: #f5f6fa;
-    --accent: #4338ca; --accent-soft: #eceefd; --tldr: #e3e6f6; --flash: #0d9488;
+    --accent: #4338ca; --accent-soft: #eceefd; --tldr: #e3e6f6;
+    --flash: #0d9488; --flash-soft: #d5f3ee; --off: #d9dde7;
     --slow: #5f6476; --slow-soft: #eef0f4;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      color-scheme: dark;
-      --bg: #0c0e15; --fg: #e6e8f1; --muted: #9a9fb3; --line: #262a39; --panel: #141724;
-      --accent: #9a9cff; --accent-soft: #1d2040; --tldr: #1b1f36; --flash: #2dd4bf;
-      --slow: #9a9fb3; --slow-soft: #1c2030;
-    }
-  }
-  :root[data-theme="dark"] {
-    color-scheme: dark;
-    --bg: #0c0e15; --fg: #e6e8f1; --muted: #9a9fb3; --line: #262a39; --panel: #141724;
-    --accent: #9a9cff; --accent-soft: #1d2040; --tldr: #1b1f36; --flash: #2dd4bf;
-    --slow: #9a9fb3; --slow-soft: #1c2030;
+    --nav-w: 216px;
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.7 Lato, Verdana, Helvetica, sans-serif; }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   video { display: block; width: 100%; }
   .wide { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
   .col { max-width: 900px; margin: 0 auto; padding: 0 16px; }
+  [id] { scroll-margin-top: 20px; }
 
-  .theme-btn { position: absolute; top: 14px; right: 16px; width: 34px; height: 34px; border-radius: 50%;
-               border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; font-size: 16px; }
+  /* left menu: fixed column on wide screens, a drawer behind the menu button otherwise */
+  nav.side { position: fixed; top: 0; left: 0; bottom: 0; width: var(--nav-w); padding: 28px 14px 24px 22px; overflow-y: auto;
+             border-right: 1px solid var(--line); background: var(--bg); z-index: 20; font-size: 14.5px; }
+  nav.side .brand { display: block; font-weight: 900; font-size: 19px; color: var(--fg); margin: 0 0 18px; }
+  nav.side .brand span { color: var(--flash); }
+  nav.side a.item { display: block; color: var(--muted); padding: 4px 10px; margin: 1px 0; border-radius: 7px; line-height: 1.4;
+                    border-left: 3px solid transparent; }
+  nav.side a.item:hover { text-decoration: none; color: var(--fg); background: var(--panel); }
+  nav.side a.item.sub { padding-left: 24px; font-size: 13.5px; }
+  nav.side a.item.on { color: var(--flash); font-weight: 700; border-left-color: var(--flash); background: var(--flash-soft); }
+  .menu-btn { display: none; position: fixed; bottom: 16px; left: 16px; z-index: 30; height: 38px; padding: 0 14px; border-radius: 999px;
+              border: 1px solid var(--line); background: #fffffff0; color: var(--fg); font: inherit; font-size: 14px; cursor: pointer;
+              box-shadow: 0 4px 14px rgba(20, 24, 50, .12); }
+  .scrim { display: none; }
+  @media (min-width: 1240px) { body { padding-left: var(--nav-w); } }
+  @media (max-width: 1239px) {
+    nav.side { transform: translateX(-100%); transition: transform .25s ease; box-shadow: 0 0 40px rgba(20, 24, 50, .18); padding-top: 64px; }
+    body.nav-open nav.side { transform: none; }
+    body.nav-open .scrim { display: block; position: fixed; inset: 0; z-index: 15; background: rgba(20, 24, 50, .25); }
+    .menu-btn { display: block; }
+  }
 
   /* header */
   header.wide { text-align: center; padding: 48px 16px 6px; }
-  .affil span { white-space: nowrap; }
+  .affil span, .affil a { white-space: nowrap; }
+  .affil a { color: inherit; }
   h1 { font-weight: 400; font-size: 36px; line-height: 1.25; margin: 0; }
   h1 b { font-weight: 900; }
   h1 .flash { color: var(--flash); }
   .authors { font-size: 18px; margin: 16px 0 2px; }
   .authors a, .authors span { white-space: nowrap; }
+  .authors a { color: inherit; }
   .authors sup, .affil sup { color: var(--muted); }
   .affil { font-size: 16px; color: var(--muted); margin: 0; }
   .note { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
@@ -67,22 +75,20 @@
   .btn:hover { background: var(--accent); text-decoration: none; }
   .btn svg { width: 1em; height: 1em; }
   .btn[aria-disabled="true"] { opacity: .4; pointer-events: none; }
-  :root[data-theme="dark"] .btn { background: #2a2e40; }
 
-  /* main video, right under the header */
+  /* videos right under the header */
   .demo-video { max-width: 1100px; margin: 26px auto 0; padding: 0 16px; }
   .demo-video video { border-radius: 10px; border: 1px solid var(--line); background: #fff; aspect-ratio: 16 / 9;
                       box-shadow: 0 10px 30px rgba(20, 24, 50, .12); }
   .main-video { margin-top: 44px; }
   .panel-labels { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 6px; margin-bottom: 6px;
                   font-weight: 700; font-size: 15px; line-height: 1.35; }
-  .panel-labels small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
   .panel-labels .ours { color: var(--accent); }
   .fps { display: inline-block; margin-top: 3px; padding: 0 8px; border-radius: 6px; font-size: 12.5px;
          background: var(--accent-soft); color: var(--accent); }
   .fps.slow { background: var(--slow-soft); color: var(--slow); }
+  .panel-labels .fps { margin-left: 6px; }
   .main-video video { border-radius: 8px; background: #000; aspect-ratio: 3 / 1; }
-  .cap { font-size: 13.5px; color: var(--muted); margin: 8px 0 0; }
 
   .tldr { background: var(--tldr); border-radius: 8px; padding: 10px 18px; text-align: center; margin: 22px auto 0; font-size: 17px; }
 
@@ -91,31 +97,122 @@
                 border-radius: 7px; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 
-
   /* sections: left-aligned headings in a narrow column */
   section { margin-top: 64px; }
   h2 { font-size: 27px; font-weight: 900; margin: 0 0 10px; padding-left: 12px; border-left: 4px solid var(--flash); line-height: 1.25; }
-  h3 { font-size: 19px; font-weight: 700; margin: 30px 0 6px; }
   p { margin: 0 0 12px; }
-  .muted { color: var(--muted); }
   figure { margin: 14px 0 0; }
   figure img { display: block; width: 100%; height: auto; border-radius: 6px; background: #fff; }
-  :root[data-theme="dark"] figure img { padding: 10px; }
-  figcaption { font-size: 13.5px; color: var(--muted); margin-top: 8px; }
+
+  /* How it works: one animated card per step */
+  .step { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 26px; align-items: start;
+          margin-top: 22px; padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg);
+          box-shadow: 0 6px 24px rgba(20, 24, 50, .05);
+          opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
+  .step.seen { opacity: 1; transform: none; }
+  .step h3 { font-size: 21px; font-weight: 900; margin: 0 0 8px; line-height: 1.3; }
+  .step p { font-size: 15px; margin: 0; }
+  .viz { position: relative; background: var(--panel); border-radius: 10px; padding: 14px; min-width: 0; }
+  .viz svg { display: block; width: 100%; height: auto; }
+  .viz-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13.5px; }
+  .pill { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line);
+          font-size: 13px; font-variant-numeric: tabular-nums; }
+  .pill.t { border-color: var(--flash); color: var(--flash); font-weight: 700; }
+  @media (max-width: 760px) { .step { grid-template-columns: 1fr; gap: 14px; padding: 16px; } }
+
+  /* step 1: encoder once, renderer per view */
+  .enc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; }
+  .enc-imgs { display: grid; grid-template-columns: repeat(2, 30px); gap: 3px; }
+  .enc-imgs img { width: 30px; height: 30px; border-radius: 4px; object-fit: cover; display: block; }
+  .arrow { color: var(--muted); font-size: 15px; }
+  .chip { padding: 3px 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-weight: 700; white-space: nowrap;
+          transition: background .3s, color .3s, border-color .3s; }
+  .chip.run { background: var(--flash); color: #fff; border-color: var(--flash); }
+  .chip.cache { font-weight: 400; color: var(--muted); }
+  .chip.cache.ok { color: var(--flash); border-color: var(--flash); }
+  .lanes { margin-top: 14px; display: grid; gap: 10px; }
+  .lane-h { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 3px; }
+  .lane-h b { font-weight: 700; }
+  .lane.ours .lane-h b { color: var(--flash); }
+  .blocks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+  .blk { height: 24px; border-radius: 4px; background: var(--off); transition: background .12s; }
+  .lane.ours .blk { background: #bfe6df; }
+  .blk.hot { background: var(--slow) !important; }
+  .lane.ours .blk.hot { background: var(--flash) !important; }
+  .frames { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; min-height: 12px; }
+  .frames i { width: 12px; height: 12px; border-radius: 3px; background: var(--slow); animation: pop .3s ease; }
+  .lane.ours .frames i { background: var(--flash); }
+  @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+  /* step 2: camera map */
+  .cam { transition: fill .2s, opacity .2s; }
+  .cam.sel { fill: var(--flash); }
+
+  /* step 3: token grids */
+  .tok-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
+  .tq { text-align: center; font-size: 12px; color: var(--accent); font-weight: 700; }
+  .tq .g { display: grid; grid-template-columns: repeat(4, 9px); gap: 2px; margin: 0 auto 4px; width: max-content; }
+  .tq .g i { width: 9px; height: 9px; border-radius: 2px; background: var(--accent); opacity: .85; }
+  .tq .g.ping i { animation: ping 1.1s ease; }
+  @keyframes ping { 40% { opacity: .3; } }
+  .srcs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .src .g { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 3px; border-radius: 5px; background: var(--bg); }
+  .src .g i { aspect-ratio: 1; border-radius: 2px; background: var(--off); transition: background .6s ease, opacity .6s ease, transform .6s ease; }
+  .src .g i.drop { opacity: .12; transform: scale(.55); }
+  .src span { display: block; text-align: center; font-size: 11px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .phases { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 12.5px; }
+  .phases span { padding: 1px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); transition: all .3s; }
+  .phases span.on { background: var(--flash); border-color: var(--flash); color: #fff; }
+
+  /* step 4: precision per block */
+  .p-blocks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .p-blk { border-radius: 7px; overflow: hidden; border: 2px solid transparent; transition: border-color .15s, transform .15s; background: var(--bg); }
+  .p-blk.hot { border-color: var(--fg); transform: translateY(-3px); }
+  .p-blk div { font-size: 11px; text-align: center; padding: 5px 0; line-height: 1.25; }
+  .p-blk .n { font-weight: 900; font-size: 13px; }
+  .p-blk .at { background: var(--accent-soft); color: var(--accent); }
+  .p-blk .ln { background: var(--flash); color: #fff; }
+  .p-blk .ln.bf { background: var(--off); color: var(--fg); }
+  .bits { margin-top: 14px; display: grid; gap: 7px; font-size: 12px; }
+  .bits .row { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 8px; transition: opacity .3s; }
+  .bits .row.dim { opacity: .35; }
+  .bits .cells { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; }
+  .bits .cells i { height: 14px; border-radius: 2px; }
+  .bits i.s { background: var(--fg); } .bits i.e { background: var(--flash); } .bits i.m { background: #8fd6ca; }
+  .bits .legend { color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .step { opacity: 1; transform: none; transition: none; }
+  }
 
   /* tables */
+  .gal-head { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .gal-nav { margin-left: auto; display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+  .gal-nav button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+                    font-size: 17px; line-height: 1; cursor: pointer; }
+  .gal-nav button:hover:not(:disabled) { border-color: var(--flash); color: var(--flash); }
+  .gal-nav button:disabled { opacity: .35; cursor: default; }
+  .gal { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-top: 12px; gap: 16px; }
+  .gal::-webkit-scrollbar { display: none; }
+  .gal figure { margin: 0; flex: 0 0 100%; scroll-snap-align: start; }
+  .gal img { display: block; width: 100%; height: auto; aspect-ratio: 780 / 256; border-radius: 4px; background: var(--panel); }
+  .gal figcaption { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.77%; text-align: center; font-size: 13px;
+                    color: var(--muted); margin-top: 5px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+  .gal figcaption b { display: block; color: var(--fg); font-weight: 700; }
+  .gal figcaption .o b { color: var(--accent); }
   .table-wrap { overflow-x: auto; margin-top: 12px; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   th, td { padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--line); }
   thead th { border-bottom: 2px solid var(--fg); font-weight: 700; }
-  thead tr + tr th { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  thead tr:first-child:not(:last-child) th { border-bottom: 1px solid var(--line); }
+  thead th[rowspan] { border-bottom: 2px solid var(--fg); }
+  thead tr.sub th { font-weight: 400; color: var(--muted); font-size: 12.5px; }
   td:first-child, th:first-child { text-align: left; }
   .grp { border-left: 1px solid var(--line); }
   tr.ours td { background: var(--accent-soft); }
   tr.ours td:first-child { font-weight: 700; color: var(--accent); }
   td.na { color: var(--muted); font-style: italic; }
-  table.dense { font-size: 12.5px; }
-  table.dense th, table.dense td { padding: 5px 4px; }
 
   /* drag-to-compare */
   .cmp { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 18px; align-items: start; margin-top: 12px; }
@@ -146,22 +243,32 @@
   footer a { color: inherit; text-decoration: underline; }
   @media (max-width: 600px) {
     h1 { font-size: 27px; } .authors { font-size: 16px; } .affil { font-size: 14px; } h2 { font-size: 23px; }
-    .panel-labels { font-size: 12.5px; } .panel-labels small { display: none; } .tldr { font-size: 15px; }
+    .panel-labels { font-size: 12.5px; } .panel-labels .fps { margin-left: 0; } .tldr { font-size: 15px; }
+    .srcs { grid-template-columns: repeat(4, 1fr); gap: 5px; }
   }
 </style>
 </head>
 <body>
-<button class="theme-btn" id="themeBtn" type="button" aria-label="Switch light / dark theme">&#9681;</button>
-<header class="wide">
+<button class="menu-btn" id="menuBtn" type="button" aria-controls="side" aria-expanded="false">&#9776; Menu</button>
+<div class="scrim" id="scrim"></div>
+<nav class="side" id="side" aria-label="Sections">
+  <a class="brand" href="#top"><span>Flash</span>LVSM</a>
+  <a class="item" href="#demo">Video</a>
+  <a class="item" href="#method">How it works</a>
+  <a class="item" href="#results">Results</a>
+  <a class="item" href="#citation">Citation</a>
+</nav>
+
+<header class="wide" id="top">
   <h1><b><span class="flash">Flash</span>LVSM:</b> Efficient Neural Rendering via<br>Target-Aware Token Budgeting</h1>
   <!-- TODO: add personal page links (only those known from the FineSplat page are filled in) -->
   <p class="authors">
-    <a href="https://github.com/Younggeun-L" target="_blank" rel="noopener">Younggeun Lee<sup>1,*</sup></a> &nbsp; <span>Byeonghyeon Lee<sup>2,*</sup></span> &nbsp; <span>Seungtae Nam<sup>2</sup></span> &nbsp;
-    <span>Seungryong Lee<sup>1</sup></span> &nbsp; <a href="https://github.com/jungcow" target="_blank" rel="noopener">Jungwoo Kim<sup>2</sup></a><br>
-    <span>Woonho Ko<sup>2</sup></span> &nbsp; <span>Solgil Oh<sup>3</sup></span> &nbsp; <span>Jiaolong Yang<sup>4</sup></span> &nbsp;
+    <a href="https://github.com/Younggeun-L" target="_blank" rel="noopener">Younggeun Lee<sup>1,*</sup></a> &nbsp; <a href="https://github.com/benhenryL" target="_blank" rel="noopener">Byeonghyeon Lee<sup>2,*</sup></a> &nbsp; <a href="https://github.com/stnamjef" target="_blank" rel="noopener">Seungtae Nam<sup>2</sup></a> &nbsp;
+    <a href="https://github.com/sngryongLee" target="_blank" rel="noopener">Seungryong Lee<sup>1</sup></a> &nbsp; <a href="https://github.com/jungcow" target="_blank" rel="noopener">Jungwoo Kim<sup>2</sup></a><br>
+    <a href="https://github.com/kowoonho" target="_blank" rel="noopener">Woonho Ko<sup>2</sup></a> &nbsp; <a href="https://github.com/calisolo" target="_blank" rel="noopener">Solgil Oh<sup>3</sup></a> &nbsp; <a href="https://jlyang.org/" target="_blank" rel="noopener">Jiaolong Yang<sup>4</sup></a> &nbsp;
     <a href="https://silverbottlep.github.io/" target="_blank" rel="noopener">Eunbyung Park<sup>2</sup></a>
   </p>
-  <p class="affil"><span><sup>1</sup>Sungkyunkwan University</span> &nbsp;&nbsp; <span><sup>2</sup>Yonsei University</span> &nbsp;&nbsp; <span><sup>3</sup>CJ 4DPLEX</span> &nbsp;&nbsp; <span><sup>4</sup>Microsoft Research</span></p>
+  <p class="affil"><a href="https://v-laboratory.github.io/#/" target="_blank" rel="noopener"><sup>1</sup>Sungkyunkwan University</a> &nbsp;&nbsp; <a href="https://v-laboratory.github.io/#/" target="_blank" rel="noopener"><sup>2</sup>Yonsei University</a> &nbsp;&nbsp; <span><sup>3</sup>CJ 4DPLEX</span> &nbsp;&nbsp; <span><sup>4</sup>Microsoft Research</span></p>
   <p class="note"><sup>*</sup>Equal contribution</p>
   <!-- TODO at release: set href and remove aria-disabled -->
   <div class="links">
@@ -190,47 +297,109 @@
   </div>
 
   <div class="col">
-    <p class="tldr"><b>TL;DR</b>: Each novel view reads only a fixed budget of target-relevant source tokens, so a view-synthesis
-      transformer renders at constant speed however many input views there are.</p>
+    <p class="tldr"><b>TL;DR</b>: Each novel view reads only a fixed budget of target-relevant source views and tokens,
+      so the renderer stays fast however many input views there are.</p>
 
-    <section>
-      <h2>Abstract</h2>
-      <p>Latent scene representations have emerged as a promising alternative for novel view synthesis, encoding
-      multi-view observations into learned features without relying on predefined geometric primitives or rendering
-      operations. Despite their promise, realizing them with modern neural architectures, such as transformers, often incurs
-      substantial rendering cost. As the number and resolution of source views increase, every target token repeatedly
-      attends to a growing set of source tokens through a deep neural renderer, causing the rendering cost to grow rapidly.
-      We present FlashLVSM, a constant-time view-synthesis model designed for scalable, highly efficient rendering
-      from latent scene representations, which is carefully co-designed around four complementary principles, each
-      addressing a distinct source of rendering cost. A richer, more 3D-expressive latent representation enables us to use
-      a lightweight decoder without sacrificing rendering quality. Target-aware view selection restricts computation to
-      source views geometrically relevant to the target, while target-aware token pruning further retrieves informative
-      tokens within them, keeping the renderer's token budget fixed as the number of input views increases. Our
-      constant-time characterization concerns repeated rendering after scene preparation; source encoding and storage
-      remain input-dependent. Finally, mixed-precision inference accelerates the remaining decoder computation. Together,
-      FlashLVSM renders at 142 FPS with 32 input views on a single consumer-grade GPU, and maintains roughly 140 FPS as the
-      number of views increases to 256 while preserving rendering quality. This corresponds to speedups of nearly 12&times;
-      and 95&times;, respectively, with 204&times; fewer FLOPs and 25&times; lower peak memory at 256 views. Despite this
-      reduction in computation, FlashLVSM remains competitive in rendering quality, matching or exceeding the baseline from
-      64 input views onward. These results establish efficient latent scene representations as a compelling alternative to
-      conventional explicit representations for efficient novel view synthesis.</p>
-    </section>
-
-    <section id="overview">
+    <!-- How it works: four animated steps (paper Sec. 3.2-3.5). The animations are illustrations, not measured data. -->
+    <section id="method">
       <h2>How it works</h2>
-      <figure><img src="static/images/overview.png" alt="Overview: DA3 encoder with a 6-block renderer, view selection, token pruning and FP8 quantization" loading="lazy"></figure>
+      <p>The source views are encoded once and cached. Every target view then runs the renderer, so FlashLVSM cuts its cost in four ways.</p>
+
+      <div class="step" id="m-depth">
+        <div>
+          <h3>Richer 3D representation, lighter decoder</h3>
+          <p>A Depth Anything&nbsp;3 encoder builds a richer 3D representation once per scene. Because the representation
+            already carries more of the scene, the renderer that runs for every target view needs only 6 blocks instead of 12.</p>
+        </div>
+        <div class="viz" id="vDepth">
+          <div class="enc-row">
+            <div class="enc-imgs">
+              <img src="static/images/ctx0.jpg" alt=""><img src="static/images/ctx1.jpg" alt="">
+              <img src="static/images/ctx2.jpg" alt=""><img src="static/images/ctx3.jpg" alt="">
+            </div>
+            <span class="arrow">&rarr;</span><span class="chip" id="encChip">DA3 encoder</span>
+            <span class="arrow">&rarr;</span><span class="chip cache" id="cacheChip">scene tokens</span>
+          </div>
+          <div class="lanes">
+            <div class="lane"><div class="lane-h"><b>LagerNVS renderer</b><span>12 blocks</span></div><div class="blocks"></div><div class="frames"></div></div>
+            <div class="lane ours"><div class="lane-h"><b>FlashLVSM renderer</b><span>6 blocks</span></div><div class="blocks"></div><div class="frames"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" id="m-views">
+        <div>
+          <h3>Geometry-guided view selection</h3>
+          <p>For each target pose, source cameras are ranked by how close they are and how well their viewing directions agree.
+            The renderer reads only the top 8, however many views were encoded.</p>
+        </div>
+        <div class="viz">
+          <svg id="camSvg" viewBox="0 0 600 360" role="img" aria-label="A target camera moving through a ring of source cameras; the 8 best-scoring source cameras are highlighted"></svg>
+          <div class="viz-foot">
+            <div class="seg" id="camN" role="group" aria-label="Number of input views"></div>
+            <span class="pill t" id="camRead">reads 8 of 128 views</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" id="m-tokens">
+        <div>
+          <h3>Target-aware token pruning</h3>
+          <p>Inside the selected views, each source token is scored by the attention it receives from the target's queries.
+            Only the top half is kept, so the budget goes to target-relevant regions across all views rather than to whole views.</p>
+        </div>
+        <div class="viz">
+          <div class="tok-wrap">
+            <div class="tq"><div class="g" id="tqGrid"></div>target<br>queries</div>
+            <div class="srcs" id="srcs"></div>
+          </div>
+          <div class="phases" id="phases"><span>score with QK</span><span>keep top 50%</span><span>render</span></div>
+        </div>
+      </div>
+
+      <div class="step" id="m-fp8">
+        <div>
+          <h3>Mixed-precision FP8 rendering</h3>
+          <p>Linear layers run in FP8 (E4M3) with per-token activation scales and per-channel weight scales. The first block,
+            which reads the encoder features directly, and all attention stay in BF16.</p>
+        </div>
+        <div class="viz">
+          <div class="p-blocks" id="pBlocks"></div>
+          <div class="bits">
+            <div class="row" id="bitBF"><span><b>BF16</b> 16 bit</span><div class="cells"></div></div>
+            <div class="row f8" id="bitF8"><span><b>FP8</b> 8 bit</span><div class="cells"></div></div>
+            <div class="legend"><span style="color:var(--fg)">&#9632;</span> sign &nbsp; <span style="color:var(--flash)">&#9632;</span> exponent &nbsp; <span style="color:#8fd6ca">&#9632;</span> mantissa</div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section>
-      <h2>Constant rendering cost</h2>
+    <section id="results">
+      <h2>Rendering cost vs. number of views</h2>
       <p>With a fixed token budget, renderer speed, FLOPs and memory stay flat from 32 to 256 input views.</p>
       <figure><img src="static/images/scaling.png" alt="Renderer FPS, GFLOPs and peak memory versus number of source views for FlashLVSM and LagerNVS" loading="lazy"></figure>
     </section>
 
-    <section>
+    <section id="res256">
+      <h2>Faster at 256&times;256</h2>
+      <p>On the main 256&times;256 benchmark, FlashLVSM is on par with LagerNVS at 32 views and better from 64 views on,
+        while rendering at about 140 FPS at every view count.</p>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th rowspan="2"></th><th colspan="2" class="grp">32 views</th><th colspan="2" class="grp">64 views</th><th colspan="2" class="grp">128 views</th><th colspan="2" class="grp">256 views</th></tr>
+          <tr class="sub"><th class="grp">PSNR&uarr;</th><th>FPS</th><th class="grp">PSNR&uarr;</th><th>FPS</th><th class="grp">PSNR&uarr;</th><th>FPS</th><th class="grp">PSNR&uarr;</th><th>FPS</th></tr></thead>
+        <tbody>
+          <tr><td>LagerNVS</td><td class="grp"><b>26.06</b></td><td>12.0</td><td class="grp">25.26</td><td>6.0</td><td class="grp">23.94</td><td>3.1</td><td class="grp">22.58</td><td>1.5</td></tr>
+          <tr class="ours"><td>FlashLVSM</td><td class="grp">25.90</td><td><b>142</b></td><td class="grp"><b>26.13</b></td><td><b>143</b></td><td class="grp"><b>25.35</b></td><td><b>141</b></td><td class="grp"><b>23.11</b></td><td><b>141</b></td></tr>
+        </tbody>
+      </table>
+      </div>
+    </section>
+
+    <section id="res512">
       <h2>Faster and better at 512&times;512</h2>
       <p>After per-scene test-time optimization (TTO), FlashLVSM is more accurate than LagerNVS at every view count while
-        rendering 33&times; faster at 128 views. At 256 views LagerNVS runs out of memory.</p>
+        rendering 34&times; faster at 128 views. At 256 views LagerNVS runs out of memory.</p>
       <div class="table-wrap">
       <table>
         <thead><tr><th>PSNR&uarr;</th><th class="grp">32 views</th><th>64 views</th><th>128 views</th><th>256 views</th><th class="grp">FPS</th></tr></thead>
@@ -242,23 +411,57 @@
       </div>
     </section>
 
-    <section>
-      <h2>Many input views</h2>
-      <p>Splitting the input into local groups of six views, the largest context seen in training, lets quality keep
-        improving with more views, without retraining.</p>
+    <section id="gs">
+      <h2>Comparison with 3D Gaussian splatting methods</h2>
+      <p>On DL3DV at 224&times;224 with 6, 12 and 24 input views, FlashLVSM is more accurate than feed-forward
+        Gaussian splatting methods, also with token pruning and FP8 (PQ). Baseline numbers are from 2Xplat.
+        With 6 input views, FlashLVSM uses all of them, without view selection.</p>
       <div class="table-wrap">
       <table>
-        <thead><tr><th>PSNR&uarr;</th><th class="grp">32 views</th><th>64 views</th><th>128 views</th><th>256 views</th></tr></thead>
+        <thead><tr><th rowspan="2"></th><th colspan="3" class="grp">6 views</th><th colspan="3" class="grp">12 views</th><th colspan="3" class="grp">24 views</th></tr>
+          <tr class="sub"><th class="grp">PSNR&uarr;</th><th>SSIM&uarr;</th><th>LPIPS&darr;</th><th class="grp">PSNR&uarr;</th><th>SSIM&uarr;</th><th>LPIPS&darr;</th><th class="grp">PSNR&uarr;</th><th>SSIM&uarr;</th><th>LPIPS&darr;</th></tr></thead>
         <tbody>
-          <tr><td>LaCT</td><td class="grp"><b>27.74</b></td><td><b>28.91</b></td><td>29.08</td><td>29.21</td></tr>
-          <tr class="ours"><td>FlashLVSM, grouped</td><td class="grp">27.21</td><td>28.59</td><td><b>29.78</b></td><td><b>30.42</b></td></tr>
+          <tr><td>MVSplat</td><td class="grp">22.66</td><td>0.760</td><td>0.173</td><td class="grp">21.29</td><td>0.709</td><td>0.224</td><td class="grp">19.98</td><td>0.662</td><td>0.269</td></tr>
+          <tr><td>DepthSplat</td><td class="grp">23.42</td><td>0.797</td><td>0.136</td><td class="grp">21.91</td><td>0.753</td><td>0.179</td><td class="grp">20.09</td><td>0.690</td><td>0.240</td></tr>
+          <tr><td>YoNoSplat</td><td class="grp">24.72</td><td>0.817</td><td>0.139</td><td class="grp">23.29</td><td>0.773</td><td>0.177</td><td class="grp">22.66</td><td>0.758</td><td>0.192</td></tr>
+          <tr><td>2Xplat</td><td class="grp">25.22</td><td>0.827</td><td>0.150</td><td class="grp">24.59</td><td>0.813</td><td>0.169</td><td class="grp">24.35</td><td>0.811</td><td>0.174</td></tr>
+          <tr class="ours"><td>FlashLVSM w/o PQ</td><td class="grp"><b>27.13</b></td><td><b>0.866</b></td><td><b>0.077</b></td><td class="grp"><b>27.79</b></td><td><b>0.859</b></td><td><b>0.077</b></td><td class="grp"><b>26.58</b></td><td><b>0.848</b></td><td><b>0.081</b></td></tr>
+          <tr class="ours"><td>FlashLVSM</td><td class="grp">26.93</td><td>0.862</td><td>0.081</td><td class="grp">27.45</td><td>0.853</td><td>0.083</td><td class="grp">26.19</td><td>0.839</td><td>0.089</td></tr>
         </tbody>
       </table>
       </div>
     </section>
 
-    <section>
-      <h2>Visual comparison</h2>
+    <section id="time">
+      <h2>Encoding and decoding time</h2>
+      <p>With 64 input views, the scene is encoded once and every novel view only pays the decoding time,
+        which is about 24&times; shorter for FlashLVSM.</p>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th class="grp">Encoding (once per scene)</th><th>Decoding (per view)</th></tr></thead>
+        <tbody>
+          <tr><td>LagerNVS</td><td class="grp">5,080 ms</td><td>166.94 ms</td></tr>
+          <tr class="ours"><td>FlashLVSM</td><td class="grp"><b>4,288 ms</b></td><td><b>7.00 ms</b></td></tr>
+        </tbody>
+      </table>
+      </div>
+    </section>
+
+    <section id="qual256">
+      <h2>Qualitative results at 256&times;256</h2>
+      <p>Feed-forward renders without test-time optimization. LagerNVS reads all source views, and FlashLVSM uses
+        view selection, token pruning and FP8. The number under each image is its PSNR.
+        Use the arrows or swipe to move between scenes.</p>
+      <div class="gal-head">Input views <div class="seg" id="galN" role="group" aria-label="Number of input views"></div>
+        <div class="gal-nav"><button type="button" id="galPrev" aria-label="Previous scene">&#8249;</button>
+          <span id="galPos">1 / 1</span>
+          <button type="button" id="galNext" aria-label="Next scene">&#8250;</button></div></div>
+      <div class="gal" id="gal" tabindex="0" aria-label="256x256 results, one scene per slide"></div>
+    </section>
+
+    <section id="compare">
+      <h2>Qualitative results at 512&times;512</h2>
+      <p>Drag the divider to compare two methods on the same frame. Each scene has feed-forward renders and renders after test-time optimization (TTO).</p>
       <div class="cmp">
         <div class="stage" id="stage">
           <img class="left" alt=""><img class="right" alt="">
@@ -267,13 +470,13 @@
         <div class="cmp-side">
           <label for="cmpL">Left</label><select id="cmpL"></select>
           <label for="cmpR">Right</label><select id="cmpR"></select>
-          <label>Scene</label><div class="thumbs" id="thumbs"></div>
+          <label>Scene <span id="cmpV" style="font-weight:400"></span></label><div class="thumbs" id="thumbs"></div>
           <label>Frame</label><div class="seg" id="cmpT" role="group" aria-label="Frame"></div>
         </div>
       </div>
     </section>
 
-    <section>
+    <section id="citation">
       <h2>Citation</h2>
       <!-- TODO at release: replace the arXiv id -->
       <div class="bib-wrap">
@@ -296,20 +499,30 @@
 
 <script>
 const $ = id => document.getElementById(id);
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; };
 
-$("themeBtn").onclick = () => {
-  const cur = document.documentElement.dataset.theme
-    || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  const t = cur === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = t;
-  try { localStorage.setItem("theme", t); } catch (e) {}
-};
+// left menu: highlight the section in view; on narrow screens it opens as a drawer
+const navLinks = [...document.querySelectorAll("nav.side a.item")];
+const navTargets = navLinks.map(a => document.querySelector(a.getAttribute("href")));
+function spy() {
+  let k = 0;
+  navTargets.forEach((t, i) => { if (t && t.getBoundingClientRect().top < innerHeight * 0.35) k = i; });
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) k = navTargets.length - 1;   // bottom: last item
+  navLinks.forEach((a, i) => a.classList.toggle("on", i === k));
+}
+addEventListener("scroll", () => requestAnimationFrame(spy), { passive: true }); spy();
+const setNav = open => { document.body.classList.toggle("nav-open", open); $("menuBtn").setAttribute("aria-expanded", open); };
+$("menuBtn").onclick = () => setNav(!document.body.classList.contains("nav-open"));
+$("scrim").onclick = () => setNav(false);
+navLinks.forEach(a => a.addEventListener("click", () => setNav(false)));
+document.querySelector("nav.side .brand").addEventListener("click", () => setNav(false));
 
 // segmented buttons: one pressed at a time
-function seg(box, items, onPick) {
+function seg(box, items, onPick, first = 0) {
   items.forEach(([label, val], i) => {
     const b = document.createElement("button");
-    b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", i === 0);
+    b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", i === first);
     b.onclick = () => { box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); onPick(val); };
     box.appendChild(b);
   });
@@ -322,6 +535,195 @@ $("teaser").addEventListener("ended", e => {
   const v = e.currentTarget; ti = (ti + 1) % TEASER.length;
   v.poster = `static/videos/tto512_${TEASER[ti]}.jpg`; v.src = `static/videos/tto512_${TEASER[ti]}.mp4`; v.play();
 });
+
+/* ---------- How it works ----------
+   Each step card fades in when it scrolls into view, and its animation only runs while it is on screen. */
+const visible = new Map();
+const io = new IntersectionObserver(es => es.forEach(e => {
+  visible.set(e.target, e.isIntersecting);
+  if (e.isIntersecting) e.target.classList.add("seen");
+}), { threshold: 0.15 });
+document.querySelectorAll(".step").forEach(s => io.observe(s));
+const onScreen = id => REDUCED || visible.get($(id));
+const rand = seed => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;   // small deterministic RNG
+
+// step 1: the encoder runs once, then each renderer lights its blocks one per tick; 6 blocks finish twice as often
+(() => {
+  const lanes = [...document.querySelectorAll("#vDepth .lane")].map((ln, i) => {
+    const n = i ? 6 : 12, blocks = [];
+    for (let k = 0; k < n; k++) blocks.push(el("i", "blk", ln.querySelector(".blocks")));
+    return { n, blocks, frames: ln.querySelector(".frames"), k: -1 };
+  });
+  let tick = -4;
+  const step = () => {
+    if (!onScreen("m-depth")) return;
+    tick++;
+    $("encChip").classList.toggle("run", tick < 0);
+    $("cacheChip").classList.toggle("ok", tick >= 0);
+    $("cacheChip").textContent = tick >= 0 ? "cached \u2713" : "scene tokens";
+    if (tick < 0) return;
+    for (const L of lanes) {
+      L.blocks.forEach(b => b.classList.remove("hot"));
+      L.k = (L.k + 1) % L.n;
+      L.blocks[L.k].classList.add("hot");
+      if (L.k === L.n - 1) {
+        if (L.frames.children.length >= 12) { L.frames.innerHTML = ""; lanes.forEach(o => o.frames.innerHTML = ""); }
+        el("i", "", L.frames);
+      }
+    }
+  };
+  if (REDUCED) { tick = 0; step(); } else setInterval(step, 140);
+})();
+
+// step 2: target camera moves through a ring of source cameras; score = max(0, d_t.d_s) * exp(-|C_t - C_s| / (tau * sigma)), keep top 8
+(() => {
+  const NS = "http://www.w3.org/2000/svg", svg = $("camSvg"), CX = 300, CY = 180, RX = 245, RY = 140, K = 8, TAU = 0.5;
+  const sv = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  // the ring is a circle on the ground seen from above at elevation E; the object in the middle is a cube drawn in the same view
+  const SE = RY / RX, CE = Math.sqrt(1 - SE * SE), A = 0.2;
+  const proj = (X, Y, Z) => [CX + RX * X, CY + RX * (Z * SE - Y * CE)];
+  const linesG = sv("g", {});
+  const lines = Array.from({ length: K }, () => sv("line", { stroke: "#0d9488", "stroke-width": 1.4, "stroke-dasharray": "4 4", opacity: .7 }, linesG));
+  sv("ellipse", { cx: CX, cy: CY + 4, rx: RX * 0.4, ry: RY * 0.4, fill: "#e2e5ee" });
+  const faces = Array.from({ length: 6 }, () => sv("path", { stroke: "#ffffff", "stroke-width": 1.2, "stroke-linejoin": "round" }));
+  const FACES = [[[0, 1, 0], [4, 5, 6, 7]], [[0, -1, 0], [0, 3, 2, 1]], [[1, 0, 0], [1, 2, 6, 5]],
+                 [[-1, 0, 0], [0, 4, 7, 3]], [[0, 0, 1], [2, 3, 7, 6]], [[0, 0, -1], [0, 1, 5, 4]]];
+  const LIGHT = [-0.45, 0.75, 0.5];
+  function cube(yaw) {
+    const c = Math.cos(yaw), sn = Math.sin(yaw), rot = ([x, y, z]) => [c * x + sn * z, y, -sn * x + c * z];
+    const P = [];   // corners 0-3 on the ground, 4-7 on top
+    for (const y of [0, 2 * A]) for (const [x, z] of [[-A, -A], [A, -A], [A, A], [-A, A]]) P.push(proj(...rot([x, y, z])));
+    FACES.forEach(([n0, idx], f) => {
+      const n = rot(n0), vis = n[1] * CE + n[2] * SE > 1e-3;
+      faces[f].style.display = vis ? "" : "none";
+      if (!vis) return;
+      const l = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]) / Math.hypot(...LIGHT);
+      const k = 0.35 + 0.65 * l, lo = [118, 126, 168], hi = [234, 237, 248];
+      faces[f].setAttribute("fill", `rgb(${lo.map((v, i) => Math.round(v + (hi[i] - v) * k)).join(",")})`);
+      faces[f].setAttribute("d", "M" + idx.map(i => P[i].map(v => v.toFixed(1)).join(" ")).join(" L") + " Z");
+    });
+  }
+  const camsG = sv("g", {});
+  const target = sv("g", {});
+  sv("path", { d: "M0 0 L30 -14 L30 14 Z", fill: "#4338ca", opacity: .22 }, target);
+  sv("path", { d: "M0 0 L30 -14 L30 14 Z", fill: "none", stroke: "#4338ca", "stroke-width": 2 }, target);
+  sv("circle", { r: 5, fill: "#4338ca" }, target);
+  const tLabel = sv("text", { "font-size": 13, "font-weight": 700, fill: "#4338ca", "text-anchor": "middle",
+                             stroke: "#f5f6fa", "stroke-width": 4, "paint-order": "stroke" });
+  tLabel.textContent = "target";
+
+  let cams = [], sigma = 1, N = 128;
+  function build(n) {
+    N = n; camsG.innerHTML = ""; cams = [];
+    const s = n > 128 ? 0.62 : n > 64 ? 0.8 : 1;
+    for (let i = 0; i < n; i++) {   // evenly spaced on the ring, each looking at the center
+      const th = 2 * Math.PI * i / n, x = CX + RX * Math.cos(th), y = CY + RY * Math.sin(th);
+      const a = Math.atan2(CY - y, CX - x);
+      const g = sv("path", { class: "cam", d: `M0 0 L${16 * s} ${-7 * s} L${16 * s} ${7 * s} Z`, fill: "#b9bfcf",
+                             transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(a * 180 / Math.PI).toFixed(1)})` }, camsG);
+      cams.push({ x, y, dx: Math.cos(a), dy: Math.sin(a), g });
+    }
+    let sum = 0, cnt = 0;   // sigma = mean pairwise distance between source cameras
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { sum += Math.hypot(cams[i].x - cams[j].x, cams[i].y - cams[j].y); cnt++; }
+    sigma = sum / cnt;
+    $("camRead").textContent = `reads ${K} of ${n} views`;
+  }
+  function frame(t) {
+    cube(0.5 + t * 0.00015);
+    const th = t * 0.00022, x = CX + RX * 0.78 * Math.cos(th), y = CY + RY * 0.78 * Math.sin(th);
+    const a = Math.atan2(CY - y, CX - x) + 0.55 * Math.sin(t * 0.0004), dx = Math.cos(a), dy = Math.sin(a);
+    target.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(a * 180 / Math.PI).toFixed(1)})`);
+    tLabel.setAttribute("x", (x - dx * 26).toFixed(1)); tLabel.setAttribute("y", (y - dy * 26 + 4).toFixed(1));
+    const sc = cams.map((c, i) => [Math.max(0, dx * c.dx + dy * c.dy) * Math.exp(-Math.hypot(x - c.x, y - c.y) / (TAU * sigma)), i]);
+    sc.sort((p, q) => q[0] - p[0]);
+    const top = new Set(sc.slice(0, K).map(p => p[1]));
+    cams.forEach((c, i) => c.g.classList.toggle("sel", top.has(i)));
+    sc.slice(0, K).forEach(([, i], k) => {
+      const c = cams[i], L = lines[k];
+      L.setAttribute("x1", x.toFixed(1)); L.setAttribute("y1", y.toFixed(1)); L.setAttribute("x2", c.x.toFixed(1)); L.setAttribute("y2", c.y.toFixed(1));
+    });
+  }
+  seg($("camN"), [32, 64, 128, 256].map(n => [String(n), n]), n => { build(n); frame(performance.now()); }, 2);
+  build(128); frame(0);
+  if (!REDUCED) { const loop = t => { if (onScreen("m-views")) frame(t); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+})();
+
+// step 3: 8 selected views x 36 tokens; a smooth importance field per target, then the global top 50% is kept
+(() => {
+  const V = 8, G = 6, KEEP = 0.5;
+  for (let i = 0; i < 16; i++) el("i", "", $("tqGrid"));
+  const views = Array.from({ length: V }, (_, v) => {
+    const s = el("div", "src", $("srcs")), g = el("div", "g", s), cap = el("span", "", s);
+    return { toks: Array.from({ length: G * G }, () => el("i", "", g)), cap };
+  });
+  const ph = [...$("phases").children];
+  const mix = p => {   // neutral -> teal
+    const a = [217, 221, 231], b = [13, 148, 136];
+    return `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * p)).join(",")})`;
+  };
+  let seed = 3, phase = 0;
+  function newField() {
+    const r = rand(seed++), all = [];
+    views.forEach(V_ => {
+      const amp = 0.25 + 0.75 * r(), blobs = [0, 1].map(() => [r() * G, r() * G, 1 + 1.6 * r()]);
+      V_.score = V_.toks.map((_, k) => {
+        const x = k % G + .5, y = Math.floor(k / G) + .5;
+        return amp * Math.max(...blobs.map(([bx, by, rr]) => Math.exp(-((x - bx) ** 2 + (y - by) ** 2) / (2 * rr * rr)))) + 0.05 * r();
+      });
+      all.push(...V_.score);
+    });
+    const mx = Math.max(...all);
+    views.forEach(V_ => { V_.score = V_.score.map(x => x / mx); });
+    return [...all].sort((a, b) => b - a)[Math.floor(all.length * KEEP) - 1] / mx;   // threshold for the top 50%
+  }
+  let thr = 0;
+  function show(p) {
+    phase = p; ph.forEach((s, i) => s.classList.toggle("on", i === p - 1));
+    views.forEach(V_ => {
+      let kept = 0;
+      V_.toks.forEach((t, k) => {
+        const s = V_.score[k], keep = s >= thr;
+        t.style.background = p === 0 ? "" : mix(p === 1 ? s : keep ? 0.35 + 0.65 * s : s);
+        t.classList.toggle("drop", p >= 2 && !keep);
+        if (keep) kept++;
+      });
+      V_.cap.textContent = p >= 2 ? `${kept} / ${G * G}` : `view ${views.indexOf(V_) + 1}`;
+    });
+    if (p === 1) { const g = $("tqGrid"); g.classList.remove("ping"); void g.offsetWidth; g.classList.add("ping"); }
+  }
+  thr = newField(); show(0);
+  if (REDUCED) { show(2); return; }
+  const SEQ = [[0, 900], [1, 1600], [2, 1500], [3, 1800]];
+  let i = 0;
+  const next = () => {
+    if (!onScreen("m-tokens")) { setTimeout(next, 400); return; }
+    const [p, ms] = SEQ[i];
+    if (p === 0) thr = newField();
+    show(p); i = (i + 1) % SEQ.length; setTimeout(next, ms);
+  };
+  next();
+})();
+
+// step 4: a cursor walks through the 6 renderer blocks; block 0 linear layers are BF16, the rest FP8; attention is BF16
+(() => {
+  const blocks = Array.from({ length: 6 }, (_, b) => {
+    const d = el("div", "p-blk", $("pBlocks"));
+    d.innerHTML = `<div class="n">${b}</div><div class="at">Attn<br>BF16</div><div class="ln${b ? "" : " bf"}">Linear<br>${b ? "FP8" : "BF16"}</div>`;
+    return d;
+  });
+  const fill = (row, s, e, m) => { const c = row.querySelector(".cells"); [["s", s], ["e", e], ["m", m]].forEach(([k, n]) => { for (let i = 0; i < n; i++) el("i", k, c); }); };
+  fill($("bitBF"), 1, 8, 7);
+  fill($("bitF8"), 1, 4, 3);
+  let k = -1;
+  const step = () => {
+    if (!onScreen("m-fp8")) return;
+    k = (k + 1) % 7;   // one idle beat after block 5
+    blocks.forEach((b, i) => b.classList.toggle("hot", i === k));
+    $("bitBF").classList.toggle("dim", k >= 1 && k <= 5);
+    $("bitF8").classList.toggle("dim", k === 0 || k === 6);
+  };
+  if (!REDUCED) setInterval(step, 650);
+})();
 
 // drag-to-compare at 512x512: the right image is clipped from the left edge
 const NAMES = { gt: "Ground truth", general: "LagerNVS", general_tto: "LagerNVS + TTO", ours: "Ours", ours_tto: "Ours + TTO" };
@@ -338,19 +740,20 @@ function show() {
   stage.querySelector(".tag.l").textContent = NAMES[$("cmpL").value];
   stage.querySelector(".tag.r").textContent = NAMES[$("cmpR").value];
 }
-function options(vs) {   // only the variants this scene has; keep the current pick when possible
-  for (const [sel, def] of [["cmpL", "general"], ["cmpR", "ours"]]) {
-    const keep = $(sel).value; $(sel).innerHTML = "";
+function options(vs) {   // only the variants this scene has; default to the TTO pair, else feed-forward
+  for (const [sel, defs] of [["cmpL", ["general_tto", "general"]], ["cmpR", ["ours_tto", "ours"]]]) {
+    $(sel).innerHTML = "";
     for (const v of vs) $(sel).add(new Option(NAMES[v], v));
-    $(sel).value = vs.includes(keep) ? keep : def;
+    $(sel).value = defs.find(v => vs.includes(v));
   }
 }
 ["cmpL", "cmpR"].forEach(id => { $(id).onchange = show; });
-fetch("static/compare/compare.json").then(r => r.json()).then(M => {
+fetch("static/compare/compare.json", { cache: "no-cache" }).then(r => r.json()).then(M => {
   CM = M.scenes;
   const pick = s => {
     const m = CM[s];
     cur = { scene: s, t: m.frames[0] }; options(m.variants);
+    $("cmpV").textContent = `(${m.views} input views)`;
     $("cmpT").innerHTML = ""; seg($("cmpT"), m.frames.map((t, i) => [String(i + 1), t]), t => { cur.t = t; show(); });
     show();
   };
@@ -374,6 +777,41 @@ $("copyBib").onclick = async e => {
   }
   btn.textContent = "Copied"; setTimeout(() => { btn.textContent = "Copy"; }, 1500);
 };
+// 256x256 gallery: one LagerNVS | FlashLVSM | GT strip per slide, built by tools/build_gallery256.py
+fetch("static/gallery256/gallery.json", { cache: "no-cache" }).then(r => r.json()).then(G => {
+  const box = $("gal");
+  let count = 0;
+  const step = () => box.firstElementChild ? box.firstElementChild.getBoundingClientRect().width + 16 : 1;   // slide + gap
+  const pos = () => Math.min(count - 1, Math.max(0, Math.round(box.scrollLeft / step())));
+  const sync = () => {
+    const i = pos();
+    $("galPos").textContent = `${i + 1} / ${count}`;
+    $("galPrev").disabled = i === 0; $("galNext").disabled = i === count - 1;
+  };
+  const go = i => box.scrollTo({ left: i * step(), behavior: REDUCED ? "auto" : "smooth" });
+  const draw = n => {
+    box.innerHTML = ""; count = G[n].length;
+    G[n].forEach((x, i) => {
+      const f = el("figure", "", box);
+      const im = el("img", "", f);
+      im.src = "static/gallery256/" + x.img; if (i > 1) im.loading = "lazy";
+      im.alt = `Scene ${x.scene}, ${n} input views: LagerNVS, FlashLVSM and ground truth`;
+      const c = el("figcaption", "", f);
+      c.innerHTML = `<span><b>LagerNVS</b>${x.lager.toFixed(2)} dB</span><span class="o"><b>FlashLVSM</b>${x.ours.toFixed(2)} dB</span><span><b>Ground truth</b>&nbsp;</span>`;
+    });
+    box.scrollLeft = 0; sync();
+  };
+  $("galPrev").onclick = () => go(pos() - 1);
+  $("galNext").onclick = () => go(pos() + 1);
+  box.addEventListener("scroll", () => requestAnimationFrame(sync), { passive: true });
+  box.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); go(pos() - 1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); go(pos() + 1); }
+  });
+  const keys = Object.keys(G);
+  seg($("galN"), keys.map(n => [n, n]), draw, keys.length - 1);
+  draw(keys[keys.length - 1]);
+});
 </script>
 </body>
 </html>

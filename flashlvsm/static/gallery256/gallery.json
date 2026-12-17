@@ -1,0 +1,188 @@
+{
+ "64": [
+  {
+   "img": "64v_006.jpg",
+   "scene": "006",
+   "target": "t09",
+   "lager": 23.36,
+   "ours": 27.35
+  },
+  {
+   "img": "64v_026.jpg",
+   "scene": "026",
+   "target": "t18",
+   "lager": 21.57,
+   "ours": 24.0
+  },
+  {
+   "img": "64v_029.jpg",
+   "scene": "029",
+   "target": "t16",
+   "lager": 28.1,
+   "ours": 29.39
+  },
+  {
+   "img": "64v_035.jpg",
+   "scene": "035",
+   "target": "t20",
+   "lager": 27.96,
+   "ours": 29.28
+  },
+  {
+   "img": "64v_046.jpg",
+   "scene": "046",
+   "target": "t25",
+   "lager": 29.19,
+   "ours": 31.12
+  },
+  {
+   "img": "64v_060.jpg",
+   "scene": "060",
+   "target": "t30",
+   "lager": 27.39,
+   "ours": 30.39
+  },
+  {
+   "img": "64v_063.jpg",
+   "scene": "063",
+   "target": "t00",
+   "lager": 34.15,
+   "ours": 35.56
+  },
+  {
+   "img": "64v_099.jpg",
+   "scene": "099",
+   "target": "t08",
+   "lager": 28.76,
+   "ours": 33.0
+  },
+  {
+   "img": "64v_106.jpg",
+   "scene": "106",
+   "target": "t00",
+   "lager": 28.94,
+   "ours": 29.18
+  },
+  {
+   "img": "64v_127.jpg",
+   "scene": "127",
+   "target": "t25",
+   "lager": 13.15,
+   "ours": 18.91
+  }
+ ],
+ "128": [
+  {
+   "img": "128v_006.jpg",
+   "scene": "006",
+   "target": "t18",
+   "lager": 26.0,
+   "ours": 29.71
+  },
+  {
+   "img": "128v_007.jpg",
+   "scene": "007",
+   "target": "t08",
+   "lager": 23.86,
+   "ours": 27.73
+  },
+  {
+   "img": "128v_026.jpg",
+   "scene": "026",
+   "target": "t00",
+   "lager": 23.02,
+   "ours": 27.8
+  },
+  {
+   "img": "128v_029.jpg",
+   "scene": "029",
+   "target": "t24",
+   "lager": 27.32,
+   "ours": 31.48
+  },
+  {
+   "img": "128v_035.jpg",
+   "scene": "035",
+   "target": "t00",
+   "lager": 28.21,
+   "ours": 31.62
+  },
+  {
+   "img": "128v_046.jpg",
+   "scene": "046",
+   "target": "t42",
+   "lager": 28.9,
+   "ours": 32.2
+  },
+  {
+   "img": "128v_052.jpg",
+   "scene": "052",
+   "target": "t18",
+   "lager": 21.93,
+   "ours": 25.34
+  },
+  {
+   "img": "128v_060.jpg",
+   "scene": "060",
+   "target": "t20",
+   "lager": 24.38,
+   "ours": 29.2
+  },
+  {
+   "img": "128v_063.jpg",
+   "scene": "063",
+   "target": "t23",
+   "lager": 28.88,
+   "ours": 32.89
+  },
+  {
+   "img": "128v_069.jpg",
+   "scene": "069",
+   "target": "t16",
+   "lager": 18.44,
+   "ours": 21.95
+  },
+  {
+   "img": "128v_074.jpg",
+   "scene": "074",
+   "target": "t46",
+   "lager": 17.4,
+   "ours": 19.85
+  },
+  {
+   "img": "128v_081.jpg",
+   "scene": "081",
+   "target": "t28",
+   "lager": 21.52,
+   "ours": 25.78
+  },
+  {
+   "img": "128v_099.jpg",
+   "scene": "099",
+   "target": "t16",
+   "lager": 25.72,
+   "ours": 30.68
+  },
+  {
+   "img": "128v_106.jpg",
+   "scene": "106",
+   "target": "t24",
+   "lager": 24.44,
+   "ours": 28.0
+  },
+  {
+   "img": "128v_107.jpg",
+   "scene": "107",
+   "target": "t08",
+   "lager": 23.29,
+   "ours": 28.35
+  },
+  {
+   "img": "128v_127.jpg",
+   "scene": "127",
+   "target": "t25",
+   "lager": 11.75,
+   "ours": 19.21
+  }
+ ]
+}
