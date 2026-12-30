@@ -9,7 +9,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://younggeun-l.github.io/flashlvsm/">
 <meta property="og:title" content="FlashLVSM: A Constant-Time View-Synthesis Transformer">
-<meta property="og:description" content="152 FPS at 256x256 on one RTX 5090 at any number of input views: over 100x faster than LagerNVS at 256 views, with up to 7.84 dB higher PSNR.">
+<meta property="og:description" content="188 FPS at 256x256 on one RTX 5090 at any number of input views: over 100x faster than LagerNVS at 256 views, with up to 7.84 dB higher PSNR.">
 <meta property="og:image" content="https://younggeun-l.github.io/flashlvsm/static/videos/teaser512_5c3af5.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -294,8 +294,8 @@
        FPS = paper Table 14 at 128 views -->
   <div class="wide main-video">
     <div class="panel-labels">
-      <div>LagerNVS<span class="fps slow">1.8 FPS</span></div>
-      <div class="ours">FlashLVSM (ours)<span class="fps">69.5 FPS</span></div>
+      <div>LagerNVS<span class="fps slow">2.0 FPS</span></div>
+      <div class="ours">FlashLVSM (ours)<span class="fps">78 FPS</span></div>
       <div>Ground truth<span class="fps" style="visibility:hidden">&nbsp;</span></div>
     </div>
     <video id="teaser" src="static/videos/teaser512_5c3af5.mp4" poster="static/videos/teaser512_5c3af5.jpg"
@@ -378,16 +378,16 @@
     <!-- paper Table 2 -->
     <section id="res256">
       <h2>Results at 256&times;256</h2>
-      <p>FlashLVSM renders at 152 FPS at every view count. Its quality keeps improving as more views are given,
+      <p>FlashLVSM renders at 188 FPS at every view count. Its quality keeps improving as more views are given,
         while LagerNVS degrades, and it is ahead of LaCT from 128 views on.</p>
       <div class="table-wrap">
       <table>
         <thead><tr><th>PSNR&uarr;</th><th class="grp">32 views</th><th>64 views</th><th>128 views</th><th>256 views</th><th class="grp">FPS</th></tr></thead>
         <tbody>
-          <tr><td>LagerNVS</td><td class="grp">26.06</td><td>25.26</td><td>23.94</td><td>22.58</td><td class="grp">12.0 &rarr; 1.5</td></tr>
-          <tr><td>LaCT</td><td class="grp"><b>27.74</b></td><td>28.91</td><td>29.08</td><td>29.21</td><td class="grp">111</td></tr>
-          <tr class="ours"><td>FlashLVSM w/o PQ</td><td class="grp">27.60</td><td><b>29.07</b></td><td><b>30.40</b></td><td><b>31.19</b></td><td class="grp">90</td></tr>
-          <tr class="ours"><td>FlashLVSM</td><td class="grp">27.21</td><td>28.58</td><td>29.78</td><td>30.42</td><td class="grp"><b>152</b></td></tr>
+          <tr><td>LagerNVS</td><td class="grp">26.06</td><td>25.26</td><td>23.94</td><td>22.58</td><td class="grp">13.4 &rarr; 1.7</td></tr>
+          <tr><td>LaCT</td><td class="grp"><b>27.74</b></td><td>28.91</td><td>29.08</td><td>29.21</td><td class="grp">144</td></tr>
+          <tr class="ours"><td>FlashLVSM w/o PQ</td><td class="grp">27.60</td><td><b>29.07</b></td><td><b>30.40</b></td><td><b>31.19</b></td><td class="grp">109</td></tr>
+          <tr class="ours"><td>FlashLVSM</td><td class="grp">27.21</td><td>28.58</td><td>29.78</td><td>30.42</td><td class="grp"><b>188</b></td></tr>
         </tbody>
       </table>
       </div>
@@ -397,15 +397,15 @@
     <!-- paper Tables 13 and 14 -->
     <section id="res512">
       <h2>Results at 512&times;512</h2>
-      <p>The same holds at 512&times;512: 69.5 FPS at every view count, and the best quality from 128 views on.</p>
+      <p>The same holds at 512&times;512: 78 FPS at every view count, and the best quality from 128 views on.</p>
       <div class="table-wrap">
       <table>
         <thead><tr><th>PSNR&uarr;</th><th class="grp">32 views</th><th>64 views</th><th>128 views</th><th>256 views</th><th class="grp">FPS</th></tr></thead>
         <tbody>
-          <tr><td>LagerNVS</td><td class="grp">23.58</td><td>23.02</td><td>20.95</td><td>18.61</td><td class="grp">6.6 &rarr; 0.9</td></tr>
+          <tr><td>LagerNVS</td><td class="grp">23.58</td><td>23.02</td><td>20.95</td><td>18.61</td><td class="grp">7.2 &rarr; 1.0</td></tr>
           <tr><td>LaCT</td><td class="grp"><b>26.76</b></td><td><b>27.81</b></td><td>28.14</td><td>28.30</td><td class="grp na">n/a</td></tr>
-          <tr class="ours"><td>FlashLVSM w/o PQ</td><td class="grp">26.24</td><td>27.42</td><td><b>28.55</b></td><td><b>29.13</b></td><td class="grp">56</td></tr>
-          <tr class="ours"><td>FlashLVSM</td><td class="grp">25.95</td><td>27.08</td><td>28.10</td><td>28.55</td><td class="grp"><b>69.5</b></td></tr>
+          <tr class="ours"><td>FlashLVSM w/o PQ</td><td class="grp">26.24</td><td>27.42</td><td><b>28.55</b></td><td><b>29.13</b></td><td class="grp">51</td></tr>
+          <tr class="ours"><td>FlashLVSM</td><td class="grp">25.95</td><td>27.08</td><td>28.10</td><td>28.55</td><td class="grp"><b>78</b></td></tr>
         </tbody>
       </table>
       </div>
@@ -421,11 +421,11 @@
       <table>
         <thead><tr><th></th><th class="grp">PSNR&uarr;</th><th>SSIM&uarr;</th><th>LPIPS&darr;</th><th class="grp">FPS</th></tr></thead>
         <tbody>
-          <tr><td>6-block renderer, all 64 views</td><td class="grp">26.73</td><td>0.840</td><td>0.097</td><td class="grp">13</td></tr>
-          <tr><td>+ grouped encoding</td><td class="grp"><b>29.07</b></td><td><b>0.902</b></td><td><b>0.073</b></td><td class="grp">90</td></tr>
-          <tr><td>+ grouped encoding, pruning</td><td class="grp">28.79</td><td>0.898</td><td>0.076</td><td class="grp">131</td></tr>
-          <tr><td>+ grouped encoding, FP8</td><td class="grp">28.84</td><td>0.898</td><td>0.077</td><td class="grp">133</td></tr>
-          <tr class="ours"><td>FlashLVSM (all)</td><td class="grp">28.58</td><td>0.894</td><td>0.079</td><td class="grp"><b>152</b></td></tr>
+          <tr><td>6-block renderer, all 64 views</td><td class="grp">26.73</td><td>0.840</td><td>0.097</td><td class="grp">16</td></tr>
+          <tr><td>+ grouped encoding</td><td class="grp"><b>29.07</b></td><td><b>0.902</b></td><td><b>0.073</b></td><td class="grp">109</td></tr>
+          <tr><td>+ grouped encoding, pruning</td><td class="grp">28.79</td><td>0.898</td><td>0.076</td><td class="grp">139</td></tr>
+          <tr><td>+ grouped encoding, FP8</td><td class="grp">28.84</td><td>0.898</td><td>0.077</td><td class="grp">162</td></tr>
+          <tr class="ours"><td>FlashLVSM (all)</td><td class="grp">28.58</td><td>0.894</td><td>0.079</td><td class="grp"><b>188</b></td></tr>
         </tbody>
       </table>
       </div>
@@ -435,7 +435,7 @@
     <section id="time">
       <h2>Scene preparation and rendering cost</h2>
       <p>Groups are encoded one at a time, so peak encoding memory grows slowly with the number of views. Encoding takes
-        longer than LaCT and the cached scene grows with the number of groups; each view then renders in 6.6 ms.</p>
+        longer than LaCT and the cached scene grows with the number of groups; each view then renders in 5.3 ms.</p>
       <div class="table-wrap">
       <table>
         <thead><tr><th></th><th></th><th class="grp">32 views</th><th>64 views</th><th>128 views</th><th>256 views</th></tr></thead>
@@ -444,8 +444,8 @@
           <tr class="ours"><td>FlashLVSM</td><td class="grp">0.96</td><td>1.77</td><td>3.57</td><td>6.99</td></tr>
           <tr class="sep"><td rowspan="2">Peak encoding memory (GB)</td><td>LaCT</td><td class="grp">3.4</td><td>4.9</td><td>7.9</td><td>13.8</td></tr>
           <tr class="ours"><td>FlashLVSM</td><td class="grp">6.2</td><td>6.4</td><td>6.9</td><td>7.9</td></tr>
-          <tr class="sep"><td rowspan="2">Rendering time per view (ms)</td><td>LaCT</td><td class="grp">9.0</td><td>9.0</td><td>9.0</td><td>9.0</td></tr>
-          <tr class="ours"><td>FlashLVSM</td><td class="grp">6.6</td><td>6.6</td><td>6.6</td><td>6.6</td></tr>
+          <tr class="sep"><td rowspan="2">Rendering time per view (ms)</td><td>LaCT</td><td class="grp">6.9</td><td>6.9</td><td>6.9</td><td>6.9</td></tr>
+          <tr class="ours"><td>FlashLVSM</td><td class="grp">5.3</td><td>5.3</td><td>5.3</td><td>5.3</td></tr>
           <tr class="sep"><td rowspan="2">Scene cache (MiB)</td><td>LaCT</td><td class="grp">324</td><td>324</td><td>324</td><td>324</td></tr>
           <tr class="ours"><td>FlashLVSM</td><td class="grp">137</td><td>251</td><td>501</td><td>980</td></tr>
         </tbody>
@@ -487,12 +487,12 @@
       <h2>Citation</h2>
       <div class="bib-wrap">
       <button class="copy" id="copyBib" type="button">Copy</button>
-      <pre class="bib"><code id="bibText">@inproceedings{lee2027flashlvsm,
+      <pre class="bib"><code id="bibText">@article{lee2026flashlvsm,
   title     = {FlashLVSM: A Constant-Time View-Synthesis Transformer},
   author    = {Lee, Younggeun and Lee, Byeonghyeon and Nam, Seungtae and Lee, Seungryong and
                Kim, Jungwoo and Ko, Woonho and Oh, Solgil and Yang, Jiaolong and Park, Eunbyung},
-  booktitle = {International Conference on Learning Representations (ICLR)},
-  year      = {2027}
+  journal   = {arXiv preprint},
+  year      = {2026}
 }</code></pre>
       </div>
     </section>
